@@ -101,8 +101,16 @@ jobs:
           cat configs/fanchmwrt-an7581.config \
               configs/custom-fanchmwrt-dualwan.config > .config
           make defconfig
+          # Force target profile AFTER defconfig (defconfig may drop device symbols)
+          ./scripts/config --enable TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi
+          ./scripts/config --set-str TARGET_DEVICE_PACKAGES_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi ""
+          make defconfig
           echo "=== key options ==="
           grep -E '^CONFIG_(TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi|KERNEL_DEBUG_INFO_BTF|KERNEL_XDP_SOCKETS|PACKAGE_mwan3|PACKAGE_dae|PACKAGE_daed|PACKAGE_luci-app-daede|PACKAGE_iptables-nft)=' .config || true
+          if ! grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config; then
+            echo "::error::Target device nokia_xg-040g-md-ubi not selected!"
+            exit 1
+          fi
 
       - name: Download sources
         run: make download -j"$(nproc)"
@@ -126,8 +134,9 @@ jobs:
         with:
           name: fanchmwrt-an7581-dualwan-dae
           path: |
-            bin/targets/airoha/an7581/*nokia_xg-040g-md-ubi*.itb
-            bin/targets/airoha/an7581/*nokia_xg-040g-md-ubi*sysupgrade*
+            bin/targets/airoha/an7581/*.itb
+            bin/targets/airoha/an7581/*.bin
             bin/targets/airoha/an7581/sha256sums
+            bin/targets/airoha/an7581/config.buildinfo
           if-no-files-found: warn
           retention-days: 14

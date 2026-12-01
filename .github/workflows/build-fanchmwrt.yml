@@ -103,14 +103,10 @@ jobs:
 
       - name: Configure
         run: |
-          cat configs/fanchmwrt-an7581.config \
-              configs/custom-fanchmwrt-dualwan.config > .config
+          cp configs/fanchmwrt-an7581.config .config
           make defconfig
-          # Force target profile AFTER defconfig (defconfig may drop device symbols)
-          chmod +x scripts/config
-          sh ./scripts/config --enable TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi
-          sh ./scripts/config --set-str TARGET_DEVICE_PACKAGES_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi ""
-          make defconfig
+          echo "=== all target devices selected ==="
+          grep '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y' .config | head -20 || true
           echo "=== key options ==="
           grep -E '^CONFIG_(TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi|KERNEL_DEBUG_INFO_BTF|KERNEL_XDP_SOCKETS|PACKAGE_mwan3|PACKAGE_dae|PACKAGE_daed|PACKAGE_luci-app-daede|PACKAGE_iptables-nft)=' .config || true
           if ! grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config; then

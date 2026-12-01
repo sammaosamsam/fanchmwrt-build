@@ -81,9 +81,8 @@ jobs:
 
       - name: Configure
         run: |
-          ./scripts/kconfig.pl + \
-            configs/fanchmwrt-an7581.config \
-            + configs/custom-fanchmwrt-dualwan.config > .config
+          cat configs/fanchmwrt-an7581.config \
+              configs/custom-fanchmwrt-dualwan.config > .config
           make defconfig
           echo "=== key options ==="
           grep -E '^CONFIG_(TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi|KERNEL_DEBUG_INFO_BTF|KERNEL_XDP_SOCKETS|PACKAGE_mwan3|PACKAGE_dae|PACKAGE_daed|PACKAGE_luci-app-daede|PACKAGE_iptables-nft)=' .config || true

@@ -135,8 +135,7 @@ jobs:
           make -j"$(nproc)" 2>&1 | tee build.log | tail -n 40
 
       - name: Rerun failed part (verbose)
-        if: ${{ inputs.TEST != 'true' }}
-        if: failure()
+        if: ${{ inputs.TEST != 'true' && failure() }}
         run: |
           echo "=== config sanity ==="
           grep -E '^CONFIG_(KERNEL_DEBUG_INFO_BTF|KERNEL_XDP_SOCKETS|PACKAGE_mwan3|PACKAGE_dae|PACKAGE_iptables-nft)=' .config || true
@@ -152,8 +151,7 @@ jobs:
           retention-days: 7
 
       - name: Upload artifacts
-        if: ${{ inputs.TEST != 'true' }}
-        if: success()
+        if: ${{ inputs.TEST != 'true' && success() }}
         uses: actions/upload-artifact@v4
         with:
           name: fanchmwrt-an7581-dualwan-dae

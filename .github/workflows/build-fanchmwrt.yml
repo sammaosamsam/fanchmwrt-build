@@ -3,6 +3,11 @@ name: Build fanchmwrt (dual WAN + dae)
 
 on:
   workflow_dispatch:
+    inputs:
+      TEST:
+        description: 'Only validate config, skip compile'
+        type: boolean
+        default: false
   push:
     paths:
       - 'configs/fanchmwrt-an7581.config'
@@ -102,8 +107,9 @@ jobs:
               configs/custom-fanchmwrt-dualwan.config > .config
           make defconfig
           # Force target profile AFTER defconfig (defconfig may drop device symbols)
-          ./scripts/config --enable TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi
-          ./scripts/config --set-str TARGET_DEVICE_PACKAGES_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi ""
+          chmod +x scripts/config
+          sh ./scripts/config --enable TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi
+          sh ./scripts/config --set-str TARGET_DEVICE_PACKAGES_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi ""
           make defconfig
           echo "=== key options ==="
           grep -E '^CONFIG_(TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi|KERNEL_DEBUG_INFO_BTF|KERNEL_XDP_SOCKETS|PACKAGE_mwan3|PACKAGE_dae|PACKAGE_daed|PACKAGE_luci-app-daede|PACKAGE_iptables-nft)=' .config || true
@@ -111,16 +117,25 @@ jobs:
             echo "::error::Target device nokia_xg-040g-md-ubi not selected!"
             exit 1
           fi
+          echo "=== target profile check ==="
+          grep '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y' .config | head -20
+          if [ "${{ inputs.TEST }}" = "true" ]; then
+            echo "TEST mode: config validated, skipping compile"
+            cp .config validated.config
+          fi
 
       - name: Download sources
+        if: ${{ inputs.TEST != 'true' }}
         run: make download -j"$(nproc)"
 
       - name: Build firmware
+        if: ${{ inputs.TEST != 'true' }}
         run: |
           set -o pipefail
           make -j"$(nproc)" 2>&1 | tee build.log | tail -n 40
 
       - name: Rerun failed part (verbose)
+        if: ${{ inputs.TEST != 'true' }}
         if: failure()
         run: |
           echo "=== config sanity ==="
@@ -128,7 +143,16 @@ jobs:
           echo "=== make -j1 V=s rerun (tail 600) ==="
           make -j1 V=s 2>&1 | tail -n 600 || true
 
+      - name: Upload validated config (TEST mode)
+        if: ${{ inputs.TEST == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: validated-config
+          path: validated.config
+          retention-days: 7
+
       - name: Upload artifacts
+        if: ${{ inputs.TEST != 'true' }}
         if: success()
         uses: actions/upload-artifact@v4
         with:

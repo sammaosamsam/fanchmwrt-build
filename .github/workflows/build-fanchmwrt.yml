@@ -41,7 +41,7 @@ jobs:
             libtool libyaml-dev lld llvm ninja-build p7zip-full patch pkgconf \
             python3 python3-docutils python3-pip python3-ply python3-pyelftools \
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
-            uglifyjs unzip wget xxd zlib1g-dev zstd dwarves
+            uglifyjs unzip wget xxd zlib1g-dev zstd dwarves clang llvm lld
 
       - name: Clone fanchmwrt source
         run: |
@@ -78,6 +78,17 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
           ls package/daede/
+
+      - name: Fix BPF toolchain path (use host clang)
+        run: |
+          # bf mk defaults LLVM_PATH to /invalid when no USE_LLVM_* is set.
+          # Force host clang so bpf-headers (BTF prerequisite) can build.
+          CLANG_BIN=$(command -v clang || command -v clang-18)
+          CLANG_DIR=$(dirname "$CLANG_BIN")
+          echo "Using clang from: $CLANG_BIN (dir: $CLANG_DIR)"
+          sed -i "s|^LLVM_PATH:=/invalid|LLVM_PATH:=$CLANG_DIR|" include/bpf.mk
+          grep -n 'LLVM_PATH:=' include/bpf.mk | head -3
+          $CLANG_BIN --version | head -1
 
       - name: Configure
         run: |

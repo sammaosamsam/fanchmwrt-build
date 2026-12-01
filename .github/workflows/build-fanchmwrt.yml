@@ -86,8 +86,14 @@ jobs:
           CLANG_BIN=$(command -v clang || command -v clang-18)
           CLANG_DIR=$(dirname "$CLANG_BIN")
           echo "Using clang from: $CLANG_BIN (dir: $CLANG_DIR)"
-          sed -i "s|^LLVM_PATH:=/invalid|LLVM_PATH:=$CLANG_DIR|" include/bpf.mk
+          # NOTE: bpf.mk lines have leading spaces; do NOT anchor with ^
+          sed -i "s|LLVM_PATH:=/invalid|LLVM_PATH:=$CLANG_DIR|" include/bpf.mk
+          echo "=== patched bpf.mk ==="
           grep -n 'LLVM_PATH:=' include/bpf.mk | head -3
+          if grep -q 'LLVM_PATH:=/invalid' include/bpf.mk; then
+            echo "::error::bpf.mk still has /invalid, aborting"
+            exit 1
+          fi
           $CLANG_BIN --version | head -1
 
       - name: Configure
